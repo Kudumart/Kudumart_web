@@ -299,7 +299,12 @@ export default function Checkout() {
   const podStatus = useMemo(() => {
     const hasDropshipItem = items.some((i) => isDropship(i.product));
     const podFee = Number(podConfig?.podFee || 0);
-    const podTotal = (quote?.total || 0) + podFee;
+    const baseTotal = quote
+      ? quote.total
+      : chargeQuote
+        ? Number(chargeQuote.subtotal || 0) + Number(chargeQuote.charges || 0)
+        : 0;
+    const podTotal = baseTotal + podFee;
     const allowedStates = Array.isArray(podConfig?.allowedStates) ? podConfig.allowedStates : [];
     const customerState = String(location?.state || '').trim().toLowerCase();
     const stateOk =
@@ -316,23 +321,32 @@ export default function Checkout() {
     else if (Number(podConfig.maxOrderAmount) > 0 && podTotal > Number(podConfig.maxOrderAmount)) reason = `Orders up to ${money(podConfig.maxOrderAmount)} only`;
     else if (!stateOk) reason = `Available in ${allowedStates.join(', ')}`;
     return {
-      eligible: Boolean(mode === 'NGN' && podConfig?.enabled && !reason),
+      eligible: Boolean(mode === 'NGN' && podConfig?.enabled && !reason && baseTotal > 0),
       reason,
       podFee,
       podTotal,
+      baseTotal,
     };
-  }, [items, podConfig, quote?.total, location?.state, needsDelivery, mode]);
+  }, [items, podConfig, quote, chargeQuote, location?.state, needsDelivery, mode]);
+
+  const canPlacePod = Boolean(
+    podStatus.eligible &&
+      !stockIssues.length &&
+      (!needsDelivery || hasAddress) &&
+      !preparing &&
+      !confirming,
+  );
 
   const startPayOnDelivery = async () => {
-    if (!canPay || !podStatus.eligible) return;
+    if (!canPlacePod) return;
     setPreparing(true);
     setConfirmationError('');
     try {
       await checkoutApi.placePayOnDelivery({
         shippingAddress: addressText,
         deliveryOption: needsDelivery ? 'customer' : 'store',
-        deliveryFee: needsDelivery ? Number(quote?.delivery || 0) : 0,
-        productCharges: Number(quote?.charges || 0),
+        deliveryFee: needsDelivery && quote ? Number(quote.delivery || 0) : 0,
+        productCharges: Number(quote?.charges ?? chargeQuote?.charges ?? 0),
       });
       setCartCount(0);
       setOrderSuccess(true);
@@ -467,10 +481,50 @@ export default function Checkout() {
         <section className="checkout-panel">
           <div className="checkout-panel__heading"><div className="checkout-step">2</div><div><h2>Payment</h2><p>Protected payment, with your details reviewed first.</p></div></div>
           {stockIssues.length > 0 && <div className="form-alert" role="alert">Some items are no longer available in the requested quantity. <Link to="/cart">Update your cart</Link> before paying.</div>}
-          {mode === 'NGN' && (hasAddress || !needsDelivery) && !quote && !charges.loading && !deliveryFees.loading && <div className="form-alert" role="alert">We couldn’t calculate a valid total. Review your cart before paying.</div>}
+          {mode === 'NGN' && (hasAddress || !needsDelivery) && !quote && !charges.loading && !deliveryFees.loading && !(deliveryError && podStatus.eligible) && <div className="form-alert" role="alert">We couldn’t calculate a valid total. Review your cart before paying.</div>}
           {pendingPayment ? <div className="checkout-warning"><strong>Payment verification pending</strong><p>{confirmationError || `Checking reference ${pendingPayment.refId} with the payment provider. Do not pay again.`}</p><Button variant="outline" loading={confirming} onClick={() => completeOrder(pendingPayment)}>Retry verification</Button></div>
             : needsDelivery && !hasAddress ? <div className="checkout-warning"><MapPin size={20}/><div><strong>Add a delivery address to continue</strong><p>We’ll show the final delivery cost and unlock payment once your address is saved.</p></div></div>
-            : mode === 'NGN' ? quoteError ? <div className="checkout-warning"><div><strong>{deliveryError ? 'Delivery is unavailable for this address' : 'We couldn’t verify the current product charges'}</strong><p>{(quoteError.message || 'Please try again before continuing to payment.').replace(/contact the seller\.?/i, 'choose contact options.')}</p><div className="checkout-warning__actions">{deliveryError && canPickup && <Button variant="outline" size="sm" onClick={() => { setDeliveryOption('store'); setPaymentReady(null); }}>Use pickup instead</Button>}{activeStoreVendor?.vendorId && <Button variant="outline" size="sm" icon={MessageCircle} onClick={() => openMessageModalForStore(troubledStore || activeStoreVendor)}>Message {troubledStore ? troubledStore.storeName : 'seller'}</Button>}<a className="button button--outline button--sm checkout-support-btn" href={`tel:${supportPhone}`}><Phone size={14}/> Contact support ({supportPhoneDisplay})</a></div></div></div> : (
+            : mode === 'NGN' ? quoteError ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                {deliveryError && podStatus.eligible && (
+                  <div style={{ background: '#f8fafc', border: '2px solid #0f172a', borderRadius: '10px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, fontSize: '15px', color: '#0f172a' }}>
+                      <Banknote size={18} color="#16a34a" /> Pay on Delivery Available
+                    </div>
+                    <div style={{ fontSize: '13px', color: '#334155', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <span>Items + product charges:</span>
+                        <strong>{money(podStatus.baseTotal)}</strong>
+                      </div>
+                      {podStatus.podFee > 0 && (
+                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                          <span>Pay on Delivery handling fee:</span>
+                          <strong>{money(podStatus.podFee)}</strong>
+                        </div>
+                      )}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '6px', borderTop: '1px solid #e2e8f0' }}>
+                        <strong style={{ color: '#0f172a' }}>Payable on delivery:</strong>
+                        <strong style={{ color: '#0f172a', fontSize: '15px' }}>{money(podStatus.podTotal)} + delivery</strong>
+                      </div>
+                    </div>
+                    <p style={{ margin: 0, fontSize: '12px', color: '#475569', lineHeight: 1.45 }}>
+                      {podConfig?.note || 'Pay in cash or via POS transfer when your order arrives.'} Because this seller has not set an automated rate for {location?.city || 'your area'}, the delivery fee will be confirmed before dispatch.
+                    </p>
+                    <Button
+                      className="checkout-pay-button"
+                      type="button"
+                      icon={Banknote}
+                      onClick={startPayOnDelivery}
+                      disabled={!canPlacePod}
+                      loading={preparing}
+                    >
+                      Place Pay on Delivery Order ({money(podStatus.podTotal)})
+                    </Button>
+                  </div>
+                )}
+                <div className="checkout-warning"><div><strong>{deliveryError ? 'Online checkout needs a delivery rate for this address' : 'We couldn’t verify the current product charges'}</strong><p>{(quoteError.message || 'Please try again before continuing to payment.').replace(/contact the seller\.?/i, 'choose contact options.')}</p><div className="checkout-warning__actions">{deliveryError && canPickup && <Button variant="outline" size="sm" onClick={() => { setDeliveryOption('store'); setPaymentReady(null); }}>Use pickup instead</Button>}{activeStoreVendor?.vendorId && <Button variant="outline" size="sm" icon={MessageCircle} onClick={() => openMessageModalForStore(troubledStore || activeStoreVendor)}>Message {troubledStore ? troubledStore.storeName : 'seller'}</Button>}<a className="button button--outline button--sm checkout-support-btn" href={`tel:${supportPhone}`}><Phone size={14}/> Contact support ({supportPhoneDisplay})</a></div></div></div>
+              </div>
+            ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 {(() => {
                   const hasDropshipItem = items.some((i) => isDropship(i.product));
@@ -530,11 +584,13 @@ export default function Checkout() {
                           }}
                         >
                           <div style={{ fontWeight: 600, fontSize: '14px', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <Banknote size={16} color="#16a34a" /> Pay on Delivery
+                            <Banknote size={16} color="#16a34a" /> {needsDelivery ? 'Pay on Delivery' : 'Pay on Pickup'}
                           </div>
                           <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
                             {podEligible
-                              ? `Pay ${money(podTotal)} on delivery/pickup`
+                              ? needsDelivery
+                                ? `Pay ${money(podTotal)} on delivery`
+                                : `Pay ${money(podTotal)} at pickup`
                               : podReason}
                           </div>
                         </div>
@@ -617,7 +673,7 @@ export default function Checkout() {
                         </div>
                       )}
                       <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '6px', borderTop: '1px solid #e2e8f0' }}>
-                        <strong style={{ color: '#0f172a' }}>Total payable on delivery:</strong>
+                        <strong style={{ color: '#0f172a' }}>{needsDelivery ? 'Total payable on delivery:' : 'Total payable at pickup:'}</strong>
                         <strong style={{ color: '#0f172a', fontSize: '15px' }}>{money(podStatus.podTotal)}</strong>
                       </div>
                       <p style={{ margin: '4px 0 0', fontSize: '12px', color: '#475569', lineHeight: 1.45 }}>
@@ -629,10 +685,12 @@ export default function Checkout() {
                       type="button"
                       icon={Banknote}
                       onClick={startPayOnDelivery}
-                      disabled={!canPay}
+                      disabled={!canPlacePod}
                       loading={preparing}
                     >
-                      Place Pay on Delivery Order ({money(podStatus.podTotal)})
+                      {needsDelivery
+                        ? `Place Pay on Delivery Order (${money(podStatus.podTotal)})`
+                        : `Place Pay on Pickup Order (${money(podStatus.podTotal)})`}
                     </Button>
                   </div>
                 ) : isInstallmentEligible && paymentPlan === 'installment' && installmentBreakdown ? (
