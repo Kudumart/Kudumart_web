@@ -65,8 +65,8 @@ export default function SearchBox({ mobile = false, onNavigate }) {
   return <div className={`search-box${mobile ? ' search-box--mobile' : ''}`} ref={root}>
     <form className={mobile ? 'mobile-search' : 'header-search'} role="search" onSubmit={event => { event.preventDefault(); allResults(); }}>
       <Search size={mobile ? 17 : 19}/>
-      <input ref={input} value={query} onChange={event => { setQuery(event.target.value); setOpen(true); setActive(-1); }} onFocus={() => setOpen(true)} onKeyDown={onKeyDown} placeholder={mobile ? 'Search KuduMart' : 'Search products, brands, and more'} aria-label="Search products" role="combobox" aria-expanded={visible} aria-controls={mobile ? 'mobile-search-suggestions' : 'desktop-search-suggestions'} aria-autocomplete="list" autoComplete="off"/>
-      <button type="submit">{mobile ? 'Go' : 'Search'}</button>
+      <input ref={input} value={query} onChange={event => { setQuery(event.target.value); setOpen(true); setActive(-1); }} onFocus={() => setOpen(true)} onKeyDown={onKeyDown} placeholder={mobile ? 'Search products, brands, stores...' : 'Search products, brands, and more'} aria-label="Search products" role="combobox" aria-expanded={visible} aria-controls={mobile ? 'mobile-search-suggestions' : 'desktop-search-suggestions'} aria-autocomplete="list" autoComplete="off"/>
+      <button type="submit">Search</button>
     </form>
     {visible && <div className="search-suggestions" id={mobile ? 'mobile-search-suggestions' : 'desktop-search-suggestions'} role="listbox" aria-label="Search suggestions">
       {pending && <div className="search-suggestions__status" role="status">Finding suggestions…</div>}

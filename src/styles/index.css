@@ -1043,3 +1043,60 @@
 
 
 
+
+/* Always-visible mobile search bar below top header row */
+.header__mobile-search {
+  display: none;
+}
+
+@media (max-width: 800px) {
+  .header__top {
+    height: 62px;
+  }
+  .header__mobile-search {
+    display: block;
+    padding-bottom: 12px;
+  }
+  .header__mobile-search .search-box--mobile {
+    display: block;
+    width: 100%;
+    max-width: none;
+  }
+  .header__mobile-search .mobile-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 44px;
+    background: #f3f4f6;
+    border: 1px solid #e5e8e9;
+    border-radius: 999px;
+    padding: 4px 5px 4px 14px;
+    margin-bottom: 0;
+    color: #64748b;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .header__mobile-search .mobile-search:focus-within {
+    background: #ffffff;
+    border-color: var(--orange);
+  }
+  .header__mobile-search .mobile-search input {
+    border: 0;
+    outline: 0;
+    background: transparent;
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+    color: var(--ink);
+  }
+  .header__mobile-search .mobile-search button {
+    height: 34px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--navy);
+    color: #ffffff;
+    padding: 0 16px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+}
