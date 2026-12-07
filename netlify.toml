@@ -6,6 +6,10 @@
   path = "/product/*"
   function = "product-seo"
 
+[[edge_functions]]
+  path = "/*"
+  function = "canonical-seo"
+
 [[redirects]]
   from = "/see-all"
   to = "/catalog"

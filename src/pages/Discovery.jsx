@@ -2,6 +2,7 @@ import { ArrowRight, Gavel, ImageOff, Play, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { catalogApi } from '../api/catalog';
 import { Button, EmptyState, Skeleton } from '../components/ui';
+import SEO from '../components/SEO';
 import { money, plainText } from '../utils/format';
 import { useResource } from '../hooks/useResource';
 import { useApp } from '../contexts/AppContext';
@@ -13,6 +14,15 @@ export default function Discovery({ type }) {
 
   return (
     <div className="container discovery-page">
+      <SEO
+        title={isAuction ? 'Live Auctions — Bid Online' : 'Marketplace Services'}
+        description={
+          isAuction
+            ? 'Browse ongoing, upcoming, and completed live auctions on KuduMart Nigeria. Bid on verified products and win great deals.'
+            : 'Discover trusted service providers and professionals on KuduMart Nigeria.'
+        }
+        url={isAuction ? 'https://kudumart.com/auctions' : 'https://kudumart.com/services'}
+      />
       <div className="page-intro">
         <span className="eyebrow">EXPLORE MORE</span>
         <h1>{isAuction ? 'Discover auctions.' : 'Discover services.'}</h1>
