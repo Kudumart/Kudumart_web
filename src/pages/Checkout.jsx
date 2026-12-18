@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Banknote, CalendarClock, CheckCircle2, Clock, CreditCard, Info, MapPin, MessageCircle, PackageCheck, Phone, ShieldCheck, Wallet } from 'lucide-react';
+import { ArrowLeft, Banknote, CalendarClock, CheckCircle2, Clock, CreditCard, Info, MapPin, MessageCircle, PackageCheck, Phone, ShieldCheck, Tag, Wallet, X } from 'lucide-react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { loadStripe } from '@stripe/stripe-js';
 import PaystackPop from '@paystack/inline-js';
@@ -47,6 +47,10 @@ export default function Checkout() {
   );
 
   const [applyWallet, setApplyWallet] = useState(false);
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [couponError, setCouponError] = useState('');
   const walletResource = useResource(
     (signal) => (user ? accountApi.wallet(signal) : Promise.resolve(null)),
     [user?.id],
@@ -166,6 +170,37 @@ export default function Checkout() {
       return calculateNairaQuote(items, Array.isArray(charges.data) ? charges.data : charges.data?.data || [], needsDelivery ? Number(deliveryFees.data?.totalDeliveryFee || 0) : 0);
     } catch { return null; }
   }, [mode, items, charges.data, deliveryFees.data, needsDelivery, hasAddress, quoteError]);
+  const couponDiscount = mode === 'NGN' && appliedCoupon ? Math.min(Number(appliedCoupon.discountAmount || 0), Number(quote?.total ?? chargeQuote?.subtotal ?? 0)) : 0;
+  const discountedTotal = quote ? Math.max(0, Math.round((quote.total - couponDiscount) * 100) / 100) : 0;
+
+  const handleApplyCoupon = async (event) => {
+    event?.preventDefault?.();
+    const code = couponInput.trim().toUpperCase();
+    if (!code) {
+      setCouponError('Please enter a coupon code.');
+      return;
+    }
+    setCouponLoading(true);
+    setCouponError('');
+    try {
+      const res = await checkoutApi.validateCoupon(code);
+      const data = res?.data || res;
+      setAppliedCoupon(data);
+      setCouponInput(data.code || code);
+      notify(`Coupon ${data.code || code} applied! You saved ${money(data.discountAmount)}.`, 'success');
+    } catch (error) {
+      setAppliedCoupon(null);
+      setCouponError(error.message || 'Invalid coupon code.');
+    } finally {
+      setCouponLoading(false);
+    }
+  };
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponInput('');
+    setCouponError('');
+  };
   const stockIssues = items.filter(item => {
     const stock = availableStock(item);
     return stock !== null && Number(item.quantity) > stock;
@@ -262,7 +297,8 @@ export default function Checkout() {
     setConfirmationError('');
     try {
       const method = needsDelivery ? 'delivery' : 'pickup';
-      const prepared = await checkoutApi.prepareNaira(method, undefined, applyWallet);
+      const couponCode = appliedCoupon?.code || '';
+      const prepared = await checkoutApi.prepareNaira(method, undefined, applyWallet, couponCode);
       const isPureWallet = prepared?.paidWithWallet || prepared?.data?.paidWithWallet;
       const refId = prepared?.refId || prepared?.data?.refId;
       const pending = {
@@ -272,6 +308,7 @@ export default function Checkout() {
         shippingAddressZipCode: location?.zipCode,
         deliveryMethod: method,
         useWallet: applyWallet,
+        ...(couponCode ? { couponCode } : {}),
       };
 
       if (isPureWallet && refId) {
@@ -300,9 +337,9 @@ export default function Checkout() {
     const hasDropshipItem = items.some((i) => isDropship(i.product));
     const podFee = Number(podConfig?.podFee || 0);
     const baseTotal = quote
-      ? quote.total
+      ? discountedTotal
       : chargeQuote
-        ? Number(chargeQuote.subtotal || 0) + Number(chargeQuote.charges || 0)
+        ? Math.max(0, Number(chargeQuote.subtotal || 0) + Number(chargeQuote.charges || 0) - couponDiscount)
         : 0;
     const podTotal = baseTotal + podFee;
     const allowedStates = Array.isArray(podConfig?.allowedStates) ? podConfig.allowedStates : [];
@@ -347,6 +384,7 @@ export default function Checkout() {
         deliveryOption: needsDelivery ? 'customer' : 'store',
         deliveryFee: needsDelivery && quote ? Number(quote.delivery || 0) : 0,
         productCharges: Number(quote?.charges ?? chargeQuote?.charges ?? 0),
+        ...(appliedCoupon?.code ? { couponCode: appliedCoupon.code } : {}),
       });
       setCartCount(0);
       setOrderSuccess(true);
@@ -529,7 +567,7 @@ export default function Checkout() {
                 {(() => {
                   const hasDropshipItem = items.some((i) => isDropship(i.product));
                   const podFeeVal = Number(podConfig?.podFee || 0);
-                  const podTotal = (quote?.total || 0) + podFeeVal;
+                  const podTotal = discountedTotal + podFeeVal;
                   const allowedStates = Array.isArray(podConfig?.allowedStates) ? podConfig.allowedStates : [];
                   const customerState = String(location?.state || '').trim().toLowerCase();
                   const stateOk =
@@ -566,7 +604,7 @@ export default function Checkout() {
                           <CreditCard size={15} /> Pay Online
                         </div>
                         <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
-                          Pay {money(quote.total)} now via Card / Wallet
+                          Pay {money(discountedTotal)} now via Card / Wallet
                         </div>
                       </div>
 
@@ -842,7 +880,7 @@ export default function Checkout() {
                   </div>
                 ) : (
                   (() => {
-                    const totalVal = quote?.total || 0;
+                    const totalVal = discountedTotal;
                     const walletUsedFull = applyWallet && walletBalance > 0 ? Math.min(walletBalance, totalVal) : 0;
                     const fullDue = Math.max(0, Math.round((totalVal - walletUsedFull) * 100) / 100);
                     return (
@@ -871,11 +909,13 @@ export default function Checkout() {
                           disabled={!canPay}
                           loading={preparing}
                         >
-                          {fullDue === 0
-                            ? `Pay ${money(totalVal)} with Wallet`
-                            : fullDue < totalVal
-                              ? `Pay Remaining ${money(fullDue)} via Card`
-                              : 'Continue to secure payment'}
+                          {fullDue === 0 && couponDiscount > 0 && walletUsedFull === 0
+                            ? `Complete Order with Coupon`
+                            : fullDue === 0
+                              ? `Pay ${money(totalVal)} with Wallet`
+                              : fullDue < totalVal
+                                ? `Pay Remaining ${money(fullDue)} via Card`
+                                : 'Continue to secure payment'}
                         </Button>
                       </div>
                     );
@@ -919,23 +959,65 @@ export default function Checkout() {
           )}
         </section>
       </div><aside className="checkout-summary"><h2>Order summary</h2><div className="checkout-summary__items">{items.map(item => <div className="checkout-summary__item" key={item.id}><div className="checkout-summary__image">{imageFor(item.product) && <img src={imageFor(item.product)} alt=""/>}</div><div><strong>{item.product?.name}</strong><span>Qty {item.quantity}</span></div></div>)}</div>
+        {mode === 'NGN' && (
+          <div style={{ margin: '14px 0', padding: '12px', borderRadius: '10px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', fontWeight: 700, color: '#172642', marginBottom: '8px' }}>
+              <Tag size={14} color="#f36b31" /> Have a coupon code?
+            </div>
+            {appliedCoupon ? (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', padding: '8px 10px', borderRadius: '8px', background: '#e7f6ef', color: '#1e7a52', fontSize: '13px', fontWeight: 700 }}>
+                <span>
+                  {appliedCoupon.code} (-{money(couponDiscount)})
+                </span>
+                <button
+                  type="button"
+                  onClick={handleRemoveCoupon}
+                  aria-label="Remove coupon"
+                  style={{ border: 0, background: 'transparent', color: '#1e7a52', display: 'inline-flex', alignItems: 'center', cursor: 'pointer', padding: '2px' }}
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleApplyCoupon} style={{ display: 'flex', gap: '8px' }}>
+                <input
+                  type="text"
+                  value={couponInput}
+                  onChange={(e) => { setCouponInput(e.target.value.toUpperCase()); if (couponError) setCouponError(''); }}
+                  placeholder="Enter code"
+                  style={{ flex: 1, minWidth: 0, height: '38px', borderRadius: '8px', border: '1px solid #d8dee4', padding: '0 10px', fontSize: '13px', background: '#fff', color: '#17233c' }}
+                />
+                <Button type="submit" size="sm" variant="outline" loading={couponLoading} disabled={!couponInput.trim()}>
+                  Apply
+                </Button>
+              </form>
+            )}
+            {couponError && <p style={{ margin: '6px 0 0', fontSize: '12px', color: '#b23b27', fontWeight: 600 }}>{couponError}</p>}
+          </div>
+        )}
         {mode === 'NGN' ? quote ? (
           <>
             <div className="checkout-summary__row"><span>Items</span><strong>{money(quote.subtotal)}</strong></div>
             <div className="checkout-summary__row"><span>Product charges</span><strong>{money(quote.charges)}</strong></div>
             <div className="checkout-summary__row"><span>Delivery</span><strong>{needsDelivery && deliveryFees.loading ? 'Checking…' : money(quote.delivery)}</strong></div>
+            {couponDiscount > 0 && (
+              <div className="checkout-summary__row" style={{ color: '#16a34a' }}>
+                <span>Coupon ({appliedCoupon.code})</span>
+                <strong>-{money(couponDiscount)}</strong>
+              </div>
+            )}
             {applyWallet && walletBalance > 0 && (
               <div className="checkout-summary__row" style={{ color: '#16a34a' }}>
                 <span>Wallet credit applied</span>
-                <strong>-{money(Math.min(walletBalance, quote.total))}</strong>
+                <strong>-{money(Math.min(walletBalance, discountedTotal))}</strong>
               </div>
             )}
             <div className="checkout-summary__total">
-              <span>{applyWallet && walletBalance > 0 ? 'Total Due Now' : 'Total'}</span>
+              <span>{(applyWallet && walletBalance > 0) || couponDiscount > 0 ? 'Total Due Now' : 'Total'}</span>
               <strong>
                 {charges.loading || (needsDelivery && deliveryFees.loading)
                   ? 'Checking…'
-                  : money(Math.max(0, quote.total - (applyWallet ? Math.min(walletBalance, quote.total) : 0)))}
+                  : money(Math.max(0, discountedTotal - (applyWallet ? Math.min(walletBalance, discountedTotal) : 0)))}
               </strong>
             </div>
           </>
