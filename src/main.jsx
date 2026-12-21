@@ -14,6 +14,7 @@ import Layout from "./components/Layout";
 import RequireAuth from "./components/RequireAuth";
 import Home from "./pages/Home";
 import Catalog from "./pages/Catalog";
+import DecemberSales from "./pages/DecemberSales";
 import Product from "./pages/Product";
 import Storefront from "./pages/Storefront";
 import Cart from "./pages/Cart";
@@ -203,6 +204,7 @@ function App() {
           <Route element={<Layout />}>
             <Route index element={<Home />} />
             <Route path="catalog" element={<Catalog />} />
+            <Route path="december-sales" element={<DecemberSales />} />
             <Route path="product/:id" element={<Product />} />
             <Route path="store/:vendorId" element={<Storefront />} />
             <Route path="cart" element={<Cart />} />

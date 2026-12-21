@@ -1,0 +1,589 @@
+/* ───────────── December Sales ─────────────
+   Navy night sky, KuduMart orange + warm gold, falling snow, a 3D gift,
+   a flipping price tag and 3D-tilting product cards. Respects reduced motion. */
+
+.dsale {
+  --ds-navy: #101c33;
+  --ds-navy-2: #1c2e52;
+  --ds-orange: #f36b31;
+  --ds-gold: #ffc56b;
+  --ds-cream: #fff4e8;
+  position: relative;
+  margin-top: 8px;
+}
+
+/* ── Banner ── */
+.dsale-banner {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(220px, 0.75fr);
+  align-items: center;
+  gap: 24px;
+  padding: 44px 48px 118px;
+  border-radius: 30px;
+  color: #fff;
+  background:
+    radial-gradient(120% 140% at 85% 10%, rgba(243, 107, 49, 0.32) 0%, transparent 46%),
+    radial-gradient(90% 120% at 0% 100%, rgba(255, 197, 107, 0.16) 0%, transparent 52%),
+    linear-gradient(135deg, var(--ds-navy) 0%, var(--ds-navy-2) 58%, #2a1d3e 100%);
+  box-shadow: 0 30px 70px -40px rgba(16, 28, 51, 0.85);
+}
+.dsale-banner--compact {
+  padding: 36px 40px;
+  border-radius: 26px;
+}
+.dsale-banner::after {
+  /* faint grid of "lights" */
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1.4px);
+  background-size: 26px 26px;
+  mask-image: linear-gradient(180deg, #000 0%, transparent 85%);
+}
+.dsale-banner__glow {
+  position: absolute;
+  width: 420px;
+  height: 420px;
+  right: 6%;
+  top: -120px;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 197, 107, 0.35) 0%, rgba(243, 107, 49, 0.12) 40%, transparent 70%);
+  filter: blur(10px);
+  animation: dsale-breathe 6s ease-in-out infinite;
+}
+
+.dsale-banner__copy {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+}
+.dsale-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--ds-gold);
+  background: rgba(255, 197, 107, 0.1);
+  border: 1px solid rgba(255, 197, 107, 0.28);
+}
+.dsale-title {
+  margin: 16px 0 10px;
+  font-size: clamp(40px, 6vw, 78px);
+  line-height: 0.95;
+  letter-spacing: -0.055em;
+  color: #fff;
+}
+.dsale-title span {
+  background: linear-gradient(100deg, var(--ds-orange) 0%, var(--ds-gold) 35%, #fff3d6 50%, var(--ds-gold) 65%, var(--ds-orange) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: dsale-shimmer 4.5s linear infinite;
+}
+.dsale-sub {
+  margin: 0 0 22px;
+  max-width: 520px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #c9d3e2;
+}
+.dsale-sub strong {
+  color: #fff;
+}
+
+/* ── Countdown ── */
+.dsale-countdown {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+.dsale-countdown__unit {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-width: 64px;
+  padding: 10px 8px 8px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(6px);
+  perspective: 300px;
+}
+.dsale-countdown__num {
+  display: block;
+  font-family: Manrope, sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  transform-origin: 50% 0;
+  animation: dsale-flip 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.dsale-countdown__unit small {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #93a1b8;
+}
+
+/* ── Actions ── */
+.dsale-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.dsale-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 50px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 14px;
+  color: #1a1208;
+  background: linear-gradient(135deg, var(--ds-gold) 0%, var(--ds-orange) 100%);
+  box-shadow: 0 14px 30px -12px rgba(243, 107, 49, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.dsale-cta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 36px -12px rgba(243, 107, 49, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.dsale-arrows {
+  display: flex;
+  gap: 8px;
+}
+.dsale-arrows button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+.dsale-arrows button:hover {
+  background: rgba(255, 255, 255, 0.18);
+  transform: scale(1.06);
+}
+
+/* ── Art: 3D price tag + gift ── */
+.dsale-banner__art {
+  position: relative;
+  z-index: 1;
+  height: 260px;
+  display: grid;
+  place-items: center;
+  perspective: 900px;
+}
+.dsale-banner--compact .dsale-banner__art {
+  height: 200px;
+}
+.dsale-tag3d {
+  position: absolute;
+  top: 6px;
+  left: 4%;
+  width: 104px;
+  height: 58px;
+  transform-style: preserve-3d;
+  animation: dsale-tag-spin 7s ease-in-out infinite;
+}
+.dsale-tag3d span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 12px 28px 28px 12px;
+  font-family: Manrope, sans-serif;
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: -0.03em;
+  backface-visibility: hidden;
+  box-shadow: 0 16px 30px -14px rgba(0, 0, 0, 0.6);
+}
+.dsale-tag3d span::before {
+  /* the hole of the tag */
+  content: '';
+  position: absolute;
+  right: 12px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ds-navy);
+}
+.dsale-tag3d__front {
+  color: #fff;
+  background: linear-gradient(135deg, #ff8a4c, var(--ds-orange));
+  padding-right: 14px;
+}
+.dsale-tag3d__back {
+  color: #2b1a05;
+  background: linear-gradient(135deg, #ffe0a3, var(--ds-gold));
+  transform: rotateY(180deg);
+  padding-right: 14px;
+}
+
+.gift3d {
+  --g: 128px;
+  position: relative;
+  width: var(--g);
+  height: calc(var(--g) * 1.6);
+  display: grid;
+  place-items: center;
+  perspective: 800px;
+}
+.gift3d__float {
+  animation: dsale-bob 4s ease-in-out infinite;
+  transform-style: preserve-3d;
+}
+.gift3d__box {
+  position: relative;
+  width: var(--g);
+  height: var(--g);
+  transform-style: preserve-3d;
+  animation: dsale-spin 16s linear infinite;
+}
+.gift3d__face {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  /* box wrap with a gold ribbon down the middle */
+  background:
+    linear-gradient(90deg, transparent 42%, var(--ds-gold) 42%, #ffe3a8 50%, var(--ds-gold) 58%, transparent 58%),
+    linear-gradient(145deg, #ff8f55 0%, var(--ds-orange) 55%, #c94a17 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), inset 0 -18px 30px rgba(0, 0, 0, 0.14);
+}
+.gift3d__face--front { transform: translateZ(calc(var(--g) / 2)); }
+.gift3d__face--back { transform: rotateY(180deg) translateZ(calc(var(--g) / 2)); }
+.gift3d__face--left { transform: rotateY(-90deg) translateZ(calc(var(--g) / 2)); filter: brightness(0.82); }
+.gift3d__face--right { transform: rotateY(90deg) translateZ(calc(var(--g) / 2)); filter: brightness(0.9); }
+.gift3d__face--top {
+  transform: rotateX(90deg) translateZ(calc(var(--g) / 2));
+  background:
+    linear-gradient(90deg, transparent 42%, var(--ds-gold) 42%, #ffe3a8 50%, var(--ds-gold) 58%, transparent 58%),
+    linear-gradient(0deg, transparent 42%, var(--ds-gold) 42%, #ffe3a8 50%, var(--ds-gold) 58%, transparent 58%),
+    linear-gradient(145deg, #ffa06b, #ff7a3d);
+}
+.gift3d__face--bottom { transform: rotateX(-90deg) translateZ(calc(var(--g) / 2)); filter: brightness(0.6); }
+.gift3d__bow {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: calc(var(--g) * 0.36);
+  height: calc(var(--g) * 0.24);
+  border: calc(var(--g) * 0.06) solid var(--ds-gold);
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: rgba(255, 227, 168, 0.15);
+}
+.gift3d__bow--l { transform: translate(-100%, -88%) rotate(-24deg); transform-origin: 100% 100%; }
+.gift3d__bow--r { transform: translate(0, -88%) rotate(24deg); transform-origin: 0 100%; }
+.gift3d__shadow {
+  position: absolute;
+  bottom: 4px;
+  width: calc(var(--g) * 1.1);
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(0, 0, 0, 0.5), transparent 70%);
+  animation: dsale-shadow 4s ease-in-out infinite;
+}
+
+/* ── Snow ── */
+.dsale-snow {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.dsale-snow span {
+  position: absolute;
+  top: -12px;
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: #fff;
+  opacity: var(--op);
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.6);
+  animation: dsale-fall var(--dur) linear var(--delay) infinite;
+}
+
+/* ── Product rail, overlapping the banner ── */
+.dsale-rail {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 4 * 16px) / 5);
+  gap: 16px;
+  margin: -92px 24px -28px;
+  /* room below so the cards' shadows aren't clipped by the scroll box */
+  padding: 18px 4px 44px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.dsale-rail::-webkit-scrollbar { display: none; }
+
+.dsale-card {
+  --rx: 0deg;
+  --ry: 0deg;
+  scroll-snap-align: start;
+  min-width: 0;
+  perspective: 900px;
+  opacity: 0;
+  transform: translateY(26px);
+}
+.dsale.is-visible .dsale-card {
+  animation: dsale-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+.dsale-card__inner {
+  position: relative;
+  height: 100%;
+  border-radius: 18px;
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transform-style: preserve-3d;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  box-shadow: 0 18px 40px -26px rgba(16, 28, 51, 0.55);
+}
+.dsale-card:hover .dsale-card__inner {
+  box-shadow: 0 28px 50px -24px rgba(16, 28, 51, 0.6);
+}
+.dsale-card .product-card {
+  height: 100%;
+}
+.dsale-card .product-card__image {
+  height: 185px;
+}
+.dsale-card__glare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 0%), rgba(255, 255, 255, 0.45), transparent 55%);
+  transition: opacity 0.25s ease;
+  mix-blend-mode: soft-light;
+}
+.dsale-card:hover .dsale-card__glare { opacity: 1; }
+.dsale-card--skeleton {
+  height: 330px;
+  opacity: 1;
+  transform: none;
+  border-radius: 18px;
+  background: linear-gradient(100deg, #eef0f3 30%, #f8f9fb 50%, #eef0f3 70%);
+  background-size: 300% 100%;
+  animation: dsale-shimmer 1.4s linear infinite;
+}
+
+/* ── "December Sale" tag on product cards ── */
+.product-card__dsale {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff;
+  background: linear-gradient(90deg, rgba(16, 28, 51, 0.92), rgba(28, 46, 82, 0.86) 60%, rgba(243, 107, 49, 0.9));
+  backdrop-filter: blur(4px);
+}
+.product-card__dsale svg {
+  color: var(--ds-gold, #ffc56b);
+  flex: none;
+}
+.product-card__dsale b {
+  margin-left: auto;
+  color: #ffc56b;
+  letter-spacing: 0.02em;
+}
+
+/* ── December deals page ── */
+.dsale-page {
+  padding-top: 26px;
+  padding-bottom: 60px;
+}
+.dsale-page__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 26px 0 18px;
+}
+.dsale-page__bar h3 {
+  margin: 0;
+  font-size: 22px;
+}
+.dsale-page__bar p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.dsale-sort {
+  display: inline-flex;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+.dsale-sort button {
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  background: transparent;
+}
+.dsale-sort button.active {
+  color: #fff;
+  background: var(--navy);
+}
+.dsale-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 18px;
+}
+.dsale-grid .dsale-card {
+  opacity: 1;
+  transform: none;
+}
+.dsale-ended {
+  text-align: center;
+  padding: 80px 20px;
+}
+
+/* ── Announcement bar in December ── */
+.announcement--dsale {
+  background: linear-gradient(90deg, #101c33 0%, #1c2e52 55%, #7a3215 100%);
+}
+.announcement--dsale span strong {
+  color: #ffc56b;
+}
+
+/* ── Keyframes ── */
+@keyframes dsale-fall {
+  0% { transform: translate3d(0, -10px, 0); }
+  50% { transform: translate3d(calc(var(--drift) * 0.6), 220px, 0); }
+  100% { transform: translate3d(var(--drift), 520px, 0); }
+}
+@keyframes dsale-spin {
+  from { transform: rotateX(-20deg) rotateY(0deg); }
+  to { transform: rotateX(-20deg) rotateY(360deg); }
+}
+@keyframes dsale-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-14px); }
+}
+@keyframes dsale-shadow {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(0.8); opacity: 0.55; }
+}
+@keyframes dsale-tag-spin {
+  0%, 35% { transform: rotateY(0deg) rotateZ(-10deg) translateY(0); }
+  50%, 85% { transform: rotateY(180deg) rotateZ(10deg) translateY(-6px); }
+  100% { transform: rotateY(360deg) rotateZ(-10deg) translateY(0); }
+}
+@keyframes dsale-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -150% 0; }
+}
+@keyframes dsale-breathe {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(1.12); opacity: 1; }
+}
+@keyframes dsale-flip {
+  from { transform: rotateX(-90deg); opacity: 0; }
+  to { transform: rotateX(0); opacity: 1; }
+}
+@keyframes dsale-rise {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Responsive ── */
+@media (max-width: 1279px) {
+  .dsale-rail { grid-auto-columns: calc((100% - 3 * 16px) / 4); }
+}
+@media (max-width: 1023px) {
+  .dsale-banner { padding: 36px 32px 112px; }
+  .dsale-rail { grid-auto-columns: calc((100% - 2 * 14px) / 3); gap: 14px; margin-inline: 16px; }
+}
+@media (max-width: 760px) {
+  .dsale-banner {
+    grid-template-columns: 1fr;
+    padding: 28px 22px 108px;
+    border-radius: 24px;
+    gap: 0;
+  }
+  .dsale-banner--compact { padding: 26px 22px; }
+  .dsale-banner__art {
+    position: absolute;
+    right: 8px;
+    top: 58px;
+    height: 104px;
+    width: 104px;
+  }
+  .dsale-banner__art .gift3d { --g: 56px !important; }
+  .dsale-tag3d { display: none; }
+  .dsale-title { font-size: 44px; margin-top: 14px; max-width: 70%; }
+  .dsale-sub { font-size: 14px; max-width: calc(100% - 96px); }
+  .dsale-countdown { gap: 7px; }
+  .dsale-countdown__unit { min-width: 0; flex: 1; padding: 8px 4px 7px; border-radius: 13px; }
+  .dsale-countdown__num { font-size: 22px; }
+  .dsale-cta { height: 46px; padding: 0 18px; font-size: 13px; }
+  .dsale-arrows { display: none; }
+  .dsale-rail {
+    grid-auto-columns: calc((100% - 12px) / 2);
+    gap: 12px;
+    margin: -84px 10px -28px;
+  }
+  .dsale-card .product-card__image { height: 150px; }
+  .product-card__dsale {
+    gap: 4px;
+    padding: 6px 8px;
+    font-size: 9px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .product-card__dsale svg { width: 10px; height: 10px; }
+  .dsale-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dsale-snow,
+  .dsale-banner__glow { display: none; }
+  .dsale *,
+  .dsale-banner * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .dsale-card { opacity: 1; transform: none; }
+  .dsale-card__inner { transform: none !important; }
+  .gift3d__box { transform: rotateX(-20deg) rotateY(-32deg); }
+}

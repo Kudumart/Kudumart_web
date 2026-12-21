@@ -5,6 +5,8 @@ import { useResource } from '../hooks/useResource';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useApp } from '../contexts/AppContext';
 import { Button, IconButton } from './ui';
+import { isDecemberSale } from '../utils/decemberSale';
+import '../styles/december.css';
 import SearchBox from './SearchBox';
 
 function CountrySelector({ country, countries, onChange, mobile, onSelect }) {
@@ -91,7 +93,7 @@ export default function Layout() {
   const catalogParams = new URLSearchParams(location.search);
   const catalogMode = catalogParams.get('condition') === 'brand_new' ? 'brand-new' : catalogParams.get('popular') === 'true' ? 'popular' : 'shop-all';
   const catalogClass = mode => location.pathname === '/catalog' && catalogMode === mode ? 'active' : undefined;
-  return <div className="site-shell"><div className="announcement"><span>Something great is always around the corner.</span><Link to="/catalog">Explore KuduMart <ArrowRight size={14}/></Link></div>
+  return <div className="site-shell">{isDecemberSale() ? <div className="announcement announcement--dsale"><span><strong>December Sales</strong> are on: big price drops until 31 Dec.</span><Link to="/december-sales">Shop the deals <ArrowRight size={14}/></Link></div> : <div className="announcement"><span>Something great is always around the corner.</span><Link to="/catalog">Explore KuduMart <ArrowRight size={14}/></Link></div>}
     <header className="header"><div className="header__top container"><Link to="/" className="brand" aria-label="KuduMart home"><img className="brand__image" src="/kudumart-logo.png" alt="Kudu — where convenience meets quality"/></Link>
       <SearchBox/>
       <div className="header__actions"><CountrySelector country={country} countries={countries} onChange={changeCountry} />

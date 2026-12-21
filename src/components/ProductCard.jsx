@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { BadgeCheck, ImageOff, LoaderCircle } from 'lucide-react';
+import { BadgeCheck, Gift, ImageOff, LoaderCircle } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { accountApi } from '../api/account';
 import { useApp } from '../contexts/AppContext';
@@ -9,6 +9,8 @@ import SaveHeart from './SaveHeart';
 import { imageFor, money, priceFor } from '../utils/format';
 import { productAction, productActionLabel } from '../utils/productAction';
 import { recordRecentlyViewed } from '../utils/recentlyViewed';
+import { isDecemberSale } from '../utils/decemberSale';
+import '../styles/december.css';
 
 export default function ProductCard({ product, savedOverride = false, onRemoved }) {
   const { user, notify, setCartCount } = useApp();
@@ -79,13 +81,16 @@ export default function ProductCard({ product, savedOverride = false, onRemoved 
             <span className="image-fallback"><ImageOff size={30} /></span>
           )}
           {action === 'sold-out' && <span className="product-card__sold-out">Sold out</span>}
+          {discountPct > 0 && action !== 'sold-out' && isDecemberSale() && (
+            <span className="product-card__dsale"><Gift size={12} /> December Sale <b>-{discountPct}%</b></span>
+          )}
           <div className="product-card__badges">
             {conditionText && (
               <span className="product-card__badge">
                 <Badge tone="light">{conditionText}</Badge>
               </span>
             )}
-            {discountPct > 0 && (
+            {discountPct > 0 && !(action !== 'sold-out' && isDecemberSale()) && (
               <span className="product-card__pill product-card__pill--discount">-{discountPct}%</span>
             )}
           </div>

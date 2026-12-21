@@ -19,6 +19,7 @@ import { Link } from 'react-router-dom';
 import { catalogApi } from '../api/catalog';
 import { contentApi } from '../api/content';
 import ProductCard from '../components/ProductCard';
+import DecemberSalesSection from '../components/DecemberSales';
 import SEO from '../components/SEO';
 import { Button, EmptyState, Skeleton } from '../components/ui';
 import { useApp } from '../contexts/AppContext';
@@ -492,6 +493,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <DecemberSalesSection products={popular} />
 
       <TrendingSection products={popular} />
 
